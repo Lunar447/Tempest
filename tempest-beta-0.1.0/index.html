@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#edf1f5" />
+  <title>Tempest Beta — Weather Map</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Tempest" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <div id="map" aria-label="Interactive weather radar map with worldwide radar sites and U.S. weather alerts"></div>
+    <header class="floating-nav">
+      <div class="nav-main">
+        <button class="brand" id="homeView" aria-label="Return to world map"><span class="brand-mark">◒</span><span>Tempest</span><span class="brand-chevron">⌄</span></button>
+        <span class="nav-divider"></span>
+        <label class="search"><span class="search-icon">⌕</span><input id="search" type="search" placeholder="Search radar site" aria-label="Search worldwide radar site IDs"><kbd>⌘ K</kbd></label>
+        <span class="nav-divider search-divider"></span>
+        <nav class="nav-tabs" aria-label="Map views">
+          <button class="nav-tab" id="homeTab">⌂ <span>Home</span></button>
+          <button class="nav-tab active" id="mapTab">◉ <span>Radar</span></button>
+          <button class="nav-tab" id="modelsTab">≋ <span>Models</span></button>
+          <button class="nav-tab" id="alertsTab">△ <span>Alerts</span><small id="alertCount">—</small></button>
+        </nav>
+      </div>
+      <div class="nav-actions"><span class="data-state"><i></i><span id="refreshText">Loading</span></span><button class="icon-action" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button><button class="icon-action" id="refresh" aria-label="Refresh weather data" title="Refresh">↻</button></div>
+    </header>
+    <div class="map-tools">
+      <button class="round-tool" id="menuBtn" aria-label="Map layers" title="Map layers">☰</button>
+      <button class="round-tool" id="locateBtn" aria-label="Find my location" title="Find my location">⌖</button>
+    </div>
+    <div class="map-controls" aria-label="Map controls"><button id="zoomIn" aria-label="Zoom in">＋</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
+    <section class="radar-timeline" aria-label="Radar playback">
+      <label class="radar-choice"><span>RADAR SITE</span><select id="radarSiteSelect" aria-label="Selected radar site"><option value="">Global mosaic</option></select></label>
+      <label class="radar-choice product-choice"><span>PRODUCT</span><select id="radarProductSelect" aria-label="Radar product" disabled><option value="sr_bref">Reflectivity</option><option value="sr_bvel">Velocity</option><option value="bdhc">Precipitation type</option><option value="boha">1-hour rainfall</option><option value="bdsa">Storm total rainfall</option></select></label>
+      <button class="radar-play" id="radarPlay" aria-label="Play radar animation" title="Play radar animation">▶</button>
+      <div class="radar-timeline-main"><div class="radar-timeline-meta"><b id="radarTitle">PRECIPITATION RADAR</b><span id="radarTime">Loading radar…</span></div><input id="radarSlider" type="range" min="0" max="0" value="0" aria-label="Radar time"></div>
+      <button class="probe-toggle" id="probeToggle" aria-pressed="false" title="Sample radar values under the pointer"><span>⌖</span> Picker</button><span class="radar-live" id="radarLive">LIVE</span>
+    </section>
+    <div class="map-status"><span class="status-dot"></span><span><b id="mapStationCount">—</b> <span id="mapStatLabel">radar sites</span></span><span class="status-separator">·</span><span id="mapDataTime">Worldwide radar directory</span></div>
+    <div class="map-legend"><span><i class="radar-key"></i>Radar site</span><span><i class="nws-radar-key"></i>NWS products</span><span><i class="alert-key"></i>NWS alert</span></div>
+    <div class="map-attribution"><span id="tileAttribution">Map © OpenStreetMap</span><span>·</span> Radar sites © <a href="https://github.com/rainviewer/weather-radar-database" target="_blank" rel="noreferrer">RainViewer Database</a><span>·</span> <a href="https://www.weather.gov/" target="_blank" rel="noreferrer">Radar and alerts © NOAA/NWS</a><span>·</span> <a href="https://mrms.ncep.noaa.gov/" target="_blank" rel="noreferrer">Storm cells © NOAA MRMS</a><span>·</span> <a href="https://massoutage.com/developers/reference" target="_blank" rel="noreferrer">Outages © MassOutage</a><span>·</span> <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">Mosaic © RainViewer</a></div>
+    <section class="layers-popover hidden" id="layersPanel" aria-label="Map layers">
+      <div class="popover-head"><b>Map layers</b><button class="close-popover" data-close="layersPanel" aria-label="Close layers">×</button></div>
+      <div class="map-style-heading">MAP STYLE</div>
+      <div class="map-style-options" role="group" aria-label="Base map style">
+        <button class="map-style-option on" data-map-style="streets">Streets</button><button class="map-style-option" data-map-style="light">Light</button><button class="map-style-option" data-map-style="dark">Dark</button><button class="map-style-option" data-map-style="satellite">Satellite</button>
+      </div>
+      <button class="layer-option on" id="toggleRadar"><span class="layer-swatch radar-swatch"></span><span><b>Precipitation radar</b><small>Recent mosaic · 10 minute frames</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option on" id="toggleRadarSites"><span class="layer-swatch radar-site-swatch"></span><span><b>Radar sites</b><small>Worldwide radar locations</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option on" id="toggleAlerts"><span class="layer-swatch alert-swatch"></span><span><b>NWS alerts</b><small>United States</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option" id="toggleTornadoes"><span class="layer-swatch tornado-swatch"></span><span><b>Tornado warnings</b><small>NWS warning polygons</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option" id="toggleStormCells"><span class="layer-swatch cell-swatch"></span><span><b>Storm cells</b><small>NOAA ProbSevere · live objects</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option" id="toggleStormTracks"><span class="layer-swatch track-swatch"></span><span><b>Storm tracks</b><small>Recent cell movement</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option" id="toggleLightning"><span class="layer-swatch lightning-swatch"></span><span><b>Lightning activity</b><small>Storm-cell flash rate</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option" id="toggleOutages"><span class="layer-swatch outage-swatch"></span><span><b>Power outages</b><small>County level · United States</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option" id="toggleRangeRings"><span class="layer-swatch range-swatch"></span><span><b>Radar range rings</b><small>25, 50, and 100 miles</small></span><span class="layer-check">✓</span></button>
+      <button class="alerts-shortcut" id="openAlertsFromLayers">Browse active alert list <span>›</span></button>
+      <button class="layer-option" id="toggleCameras"><span class="layer-swatch station-swatch"></span><span><b>TripCheck cameras</b><small>Oregon road views · ODOT</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option" id="toggleWeatherStations"><span class="layer-swatch station-swatch"></span><span><b>Weather stations</b><small>Reported conditions</small></span><span class="layer-check">✓</span></button>
+      <button class="layer-option" id="toggleNwr"><span class="layer-swatch nwr-swatch"></span><span><b>NOAA radio sites</b><small>Transmitters and coverage details</small></span><span class="layer-check">✓</span></button>
+      <div class="popover-note">Map layers stay aligned as you pan and zoom.</div>
+    </section>
+    <section class="models-panel hidden" id="modelsPanel" aria-label="Forecast models">
+      <div class="popover-head"><div><span class="drawer-kicker">FORECAST GUIDANCE</span><b>Models</b></div><button class="close-popover" data-close="modelsPanel" aria-label="Close models">×</button></div>
+      <label class="model-field"><span>MODEL</span><select id="modelSelect"><option value="hrrr">HRRR · CONUS</option><option value="ecmwf">ECMWF IFS · Global</option></select></label>
+      <label class="model-field"><span>MAP LAYER</span><select id="modelVariable"><option value="wind">Wind · barbs</option><option value="gust">Wind gusts</option><option value="temperature">Temperature</option><option value="windchill">Wind chill</option><option value="visibility">Visibility</option><option value="composite">Composite reflectivity · recent</option></select></label>
+      <label class="model-field"><span id="modelHourTitle">FORECAST HOUR <b id="modelHourLabel">+0h</b></span><input id="modelHour" type="range" min="0" max="48" value="0" step="1"></label>
+      <label class="model-check"><span><b>Wind barbs</b><small>Direction and speed at 10 m</small></span><input id="windBarbsToggle" type="checkbox" checked></label>
+      <button class="model-refresh" id="modelRefresh">Show model on map</button>
+      <p class="model-status" id="modelStatus">Choose a forecast layer to see model guidance across the map.</p>
+      <div class="model-credit">Forecast data via Open-Meteo · HRRR and ECMWF</div>
+    </section>
+    <section class="settings-popover hidden" id="settingsPanel" aria-label="Settings">
+      <div class="popover-head"><b>Settings</b><button class="close-popover" data-close="settingsPanel" aria-label="Close settings">×</button></div>
+      <div class="setting-row"><span><b>Dark Mode</b></span><div class="segmented" role="group" aria-label="Dark mode"><button data-dark-mode="on">On</button><button data-dark-mode="off" class="selected">Off</button></div></div>
+      <label class="setting-row"><span><b>Data picker</b><small>Show radar values under the pointer</small></span><input type="checkbox" id="probeSetting"></label>
+      <div class="setting-row"><span><b>Picker position</b></span><div class="segmented" role="group" aria-label="Data picker position"><button data-picker-mode="center" class="selected">Center</button><button data-picker-mode="mouse">Mouse</button></div></div>
+      <div class="setting-row"><span><b>Time Format</b></span><div class="segmented" role="group" aria-label="Time format"><button data-time-format="12" class="selected">12-hour</button><button data-time-format="24">24-hour</button></div></div>
+      <label class="setting-row"><span><b>Region</b><small id="regionDescription">Controls the opening map area and local display units.</small></span><select id="regionSelect"><option value="auto">Automatic (United States)</option><option value="us">United States</option><option value="global">Global</option></select></label>
+      <div class="setting-row"><span><b>Map Popup UI</b></span><div class="segmented" role="group" aria-label="Map popup layout"><button data-popup-mode="list" class="selected">List</button><button data-popup-mode="single">Single</button></div></div>
+      <label class="setting-row"><span><b>Popup Drag Handle</b><small>Move alert reports aside to see the map</small></span><input type="checkbox" id="popupDragSetting"></label>
+      <label class="setting-row"><span><b>Radial velocity</b><small>Used in radar readouts</small></span><select id="windUnits"><option value="mph">mph</option><option value="kt">knots</option><option value="kmh">km/h</option></select></label>
+      <label class="setting-row"><span><b>Precipitation</b><small>Used in radar readouts</small></span><select id="precipUnits"><option value="in">inches</option><option value="mm">millimeters</option></select></label>
+      <button class="settings-location" id="settingsLocate">◎ Use my location</button>
+    </section>
+    <section class="home-panel hidden" id="homePanel" aria-label="Weather at your location">
+      <div class="home-head"><h2 id="homePlace">Home</h2><button id="homeRefresh" aria-label="Refresh">↻</button><button id="homeClose" aria-label="Close home">×</button></div>
+      <p class="beta-note">Beta. Don’t rely on it for life-safety decisions; follow official warnings.</p>
+      <div id="homeBody"></div>
+    </section>
+    <aside class="alerts-drawer" id="alertsPanel" aria-label="Active NWS alerts">
+      <div class="drawer-head"><div><span class="drawer-kicker">NATIONAL WEATHER SERVICE</span><h1>Active alerts <span id="drawerCount">—</span></h1></div><button class="close-drawer" data-close="alertsPanel" aria-label="Close alerts">×</button></div>
+      <p class="drawer-subtitle">Official U.S. watches, warnings, and advisories.</p>
+      <div class="alert-results" id="alertResults" aria-live="polite"><div class="loading">Loading active alerts…</div></div>
+      <div class="drawer-foot">Some active alerts do not include map boundaries in the NWS feed. Beta: don’t rely on it for life-safety decisions.</div>
+    </aside>
+    <div class="map-loading" id="mapLoading"><span class="spinner"></span>Loading map and weather…</div>
+    <div class="radar-scale" id="radarScale" aria-label="Radar reflectivity scale"><span id="scaleLow">−10 dBZ</span><div class="scale-bar-wrap"><output id="scaleReadout">—</output><i id="scaleIndicator"></i><i id="scaleGradient" aria-label="Reflectivity color scale"></i></div><span id="scaleHigh">75 dBZ</span><time id="scaleTime">—</time></div>
+    <div class="radar-probe hidden" id="radarProbe" role="status" aria-live="polite"><span class="probe-dot"></span><span class="probe-reading"><b id="probeValue">Move over radar</b><small id="probeTitle">Reflectivity</small></span></div>
+    <div class="map-toast" id="toast" role="status"></div>
+  </main>
+  <script type="importmap">{"imports":{"leaflet":"https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js"}}</script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
